@@ -1,5 +1,6 @@
 package com.kafka.pedidos.messaging;
 
+import com.kafka.pedidos.order.OrderNotFoundException;
 import com.kafka.pedidos.order.OrderRepository;
 import com.kafka.pedidos.order.OrderStatus;
 import org.slf4j.Logger;
@@ -22,15 +23,21 @@ public class OrderConfirmationConsumer {
             groupId = "pedidos-confirmacao"
     )
     public void onOrderCreated(OrderCreateEvent orderCreateEvent) {
-        orderRepository.findById(orderCreateEvent.orderId()).ifPresent(order -> {
-            order.setOrderStatus(OrderStatus.CONFIRMED);
-            orderRepository.save(order);
 
-            log.info(
-                    "Pedido {} confirmado {}",
-                    order.getId(),
-                    order.getCustomerName()
-                    );
-        });
+        var order = orderRepository.findById(orderCreateEvent.orderId())
+                .orElseThrow(() -> new OrderNotFoundException(orderCreateEvent.orderId()));
+
+        order.setOrderStatus(OrderStatus.CONFIRMED);
+        orderRepository.save(order);
+//        orderRepository.findById(orderCreateEvent.orderId()).ifPresent(order -> {
+//            order.setOrderStatus(OrderStatus.CONFIRMED);
+//            orderRepository.save(order);
+//
+//            log.info(
+//                    "Pedido {} confirmado {}",
+//                    order.getId(),
+//                    order.getCustomerName()
+//                    );
+//        });
     }
 }
